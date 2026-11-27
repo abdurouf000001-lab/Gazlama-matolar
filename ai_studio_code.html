@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GAZLAMA — Ayollar Matolari & 3D Atelye</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Luxury Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --bg-card: #ffffff;
+      --bg-soft: #f3ede4;
+      --text: #1c1714;
+      --text-muted: #766a61;
+      --gold: #b88a44;
+      --gold-light: #e5cfa7;
+      --gold-dark: #8c6427;
+      --accent: #30241e;
+      --danger: #b54545;
+      --success: #2c7a51;
+      --border: rgba(184, 138, 68, 0.22);
+      --shadow: 0 10px 30px rgba(28, 23, 20, 0.07);
+      --radius: 18px;
+      --nav-h: 72px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #efe9e0;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px 10px;
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), #523b2c);
+      color: var(--gold-light);
+      display: grid;
+      place-items: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(48, 36, 30, 0.25);
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      line-height: 1;
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Panels Container */
+    .panels-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 22px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      scrollbar-width: none;
+    }
+
+    .panel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .panel.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       PANEL 1: MATOLAR KATALOGI & MARQUEE
+    ========================================= */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 14px 18px 8px;
+    }
+
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .section-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold-dark);
+      background: rgba(184, 138, 68, 0.13);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Auto-scrolling New Arrivals Marquee */
+    .marquee-viewport {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      padding: 6px 0 12px;
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 12px;
+      width: max-content;
+      padding: 0 18px;
+      animation: marqueeScroll 28s linear infinite;
+    }
+
+    .marquee-viewport:hover .marquee-track,
+    .marquee-viewport:active .marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .new-card {
+      width: 152px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 20px rgba(28, 23, 20, 0.06);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .new-card:active {
+      transform: scale(0.96);
+    }
+
+    .new-swatch {
+      position: relative;
+      height: 106px;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .new-swatch::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(0,0,0,0.25) 100%);
+    }
+
+    .new-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      background: rgba(28, 23, 20, 0.78);
+      backdrop-filter: blur(4px);
+      color: var(--gold-light);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .new-info {
+      padding: 9px 10px 10px;
+    }
+
+    .new-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .new-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .new-price {
+      color: var(--gold-dark);
+      font-weight: 700;
+    }
+
+    .new-width {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    /* Search & Filter */
+    .catalog-controls {
+      padding: 4px 18px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 14px 11px 40px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--gold);
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--gold-light);
+      border-color: var(--accent);
+    }
+
+    /* Fabric Grid */
+    .fabric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 4px 18px 12px;
+    }
+
+    .fabric-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .fabric-thumb {
+      position: relative;
+      height: 132px;
+      background-size: cover;
+      background-position: center;
+      cursor: pointer;
+    }
+
+    /* Simulated fabric drape folds overlay */
+    .fabric-thumb::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 25% 20%, rgba(255,255,255,0.28), transparent 55%),
+        linear-gradient(105deg, rgba(0,0,0,0.18) 0%, transparent 25%, rgba(255,255,255,0.14) 48%, rgba(0,0,0,0.22) 72%, transparent 100%);
+    }
+
+    .fabric-width-pill {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(28, 23, 20, 0.78);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .fabric-body {
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fabric-cat {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold-dark);
+      font-weight: 700;
+    }
+
+    .fabric-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      margin: 2px 0 0;
+    }
+
+    .fabric-comp {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .fabric-price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(184, 138, 68, 0.25);
+    }
+
+    .fabric-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .fabric-price span {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .fabric-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+    }
+
+    .btn-try {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #4c372b);
+      color: var(--gold-light);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-cart-mini {
+      border: 1px solid var(--gold);
+      background: rgba(184, 138, 68, 0.1);
+      color: var(--gold-dark);
+      width: 34px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .btn-try:active, .btn-cart-mini:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================
+       PANEL 2: 3D KIYIMXONA
+    ========================================= */
+    .panel-3d {
+      padding-bottom: 0 !important;
+      overflow: hidden !important;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-3d-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: radial-gradient(circle at 42% 35%, #ffffff 0%, #f1e9dd 55%, #dfd2c0 100%);
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+
+    .stage-3d-wrap.bg-dark {
+      background: radial-gradient(circle at 42% 35%, #3d3129 0%, #221b17 60%, #120e0c 100%);
+    }
+
+    .stage-3d-wrap.bg-warm {
+      background: radial-gradient(circle at 42% 35%, #fff5e6 0%, #ecd6b8 60%, #d4b48c 100%);
+    }
+
+    #canvas3d {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Shimmer transition pulse when swapping fabric */
+    .dress-shimmer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 40% 50%, rgba(229, 207, 167, 0.45), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .dress-shimmer.flash {
+      opacity: 1;
+    }
+
+    .stage-loader {
+      position: absolute;
+      inset: 0;
+      background: rgba(250, 247, 242, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 15;
+      transition: opacity 0.35s ease;
+    }
+
+    .stage-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(184, 138, 68, 0.25);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Top Floating Controls in 3D */
+    .stage-top-bar {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .stage-fabric-chip {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: 66%;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .stage-fabric-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      background-size: cover;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+
+    .stage-fabric-meta {
+      min-width: 0;
+    }
+
+    .stage-fabric-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-fabric-sub {
+      font-size: 10.5px;
+      color: var(--gold-dark);
+      font-weight: 600;
+    }
+
+    .stage-tools {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .icon-circle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .icon-circle-btn.active {
+      background: var(--accent);
+      color: var(--gold-light);
+    }
+
+    /* Rotating Orbital Fabric Carousel beside the 3D Girl */
+    .orbital-dock {
+      position: absolute;
+      right: 4px;
+      top: 52%;
+      transform: translateY(-50%);
+      width: 82px;
+      height: 280px;
+      pointer-events: auto;
+      z-index: 6;
+      touch-action: pan-y;
+    }
+
+    .orbital-ring-arc {
+      position: absolute;
+      right: -28px;
+      top: 10px;
+      bottom: 10px;
+      width: 90px;
+      border-left: 1.5px dashed rgba(184, 138, 68, 0.4);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .orbital-item {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset -5px -6px 12px rgba(0, 0, 0, 0.35),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.45),
+        0 6px 14px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      will-change: transform, opacity;
+    }
+
+    .orbital-item.selected {
+      border: 2.5px solid var(--gold);
+      box-shadow:
+        inset -4px -5px 10px rgba(0, 0, 0, 0.28),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.55),
+        0 0 0 3px rgba(184, 138, 68, 0.35),
+        0 8px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .orbital-label {
+      position: absolute;
+      right: 52px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(28, 23, 20, 0.85);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .orbital-item.selected .orbital-label {
+      opacity: 1;
+    }
+
+    /* Bottom 8-Styles Drawer in 3D Panel */
+    .styles-drawer {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(var(--nav-h) + var(--safe-bottom) + 8px);
+      z-index: 8;
+    }
+
+    .styles-top-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .style-active-desc {
+      font-size: 11.5px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .style-active-desc span {
+      color: var(--gold-dark);
+    }
+
+    .btn-order-this {
+      border: none;
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      color: #fff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(184, 138, 68, 0.35);
+    }
+
+    .styles-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .styles-scroll::-webkit-scrollbar { display: none; }
+
+    .style-pill {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 96px;
+      transition: all 0.2s;
+    }
+
+    .style-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .style-pill-num {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .style-pill-name {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .style-pill-m {
+      font-size: 10px;
+      opacity: 0.75;
+    }
+
+    /* =========================================
+       PANEL 3: KARZINA (SAVATCHA)
+    ========================================= */
+    .cart-wrap {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-icon {
+      font-size: 42px;
+      margin-bottom: 10px;
+    }
+
+    .cart-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .cart-swatch {
+      width: 64px;
+      height: 72px;
+      border-radius: 12px;
+      background-size: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .cart-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cart-note {
+      font-size: 11px;
+      color: var(--gold-dark);
+      margin-top: 2px;
+    }
+
+    .cart-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-soft);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .qty-val {
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .cart-item-total {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .remove-btn {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .box-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--accent);
+    }
+
+    .promo-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--gold);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #4f392c);
+      color: var(--gold-light);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 13px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(48, 36, 30, 0.22);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-gold {
+      border: none;
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      color: #fff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      padding-top: 8px;
+      margin-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =========================================
+       PANEL 4: KREATIV ATELYE & STILIST
+    ========================================= */
+    .atelier-wrap {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .atelier-hero {
+      background: linear-gradient(135deg, #2b2019, #4c3728);
+      color: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .atelier-hero::after {
+      content: "✦";
+      position: absolute;
+      right: 14px;
+      top: 8px;
+      font-size: 52px;
+      color: rgba(229, 207, 167, 0.14);
+    }
+
+    .atelier-hero h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      margin: 0;
+      color: var(--gold-light);
+    }
+
+    .atelier-hero p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      line-height: 1.4;
+    }
+
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 5px;
+      border-radius: 14px;
+    }
+
+    .sub-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .sub-tab.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .atelier-pane { display: none; flex-direction: column; gap: 12px; }
+    .atelier-pane.active { display: flex; }
+
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tone-opt {
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tone-opt.active {
+      border-color: var(--gold);
+      background: rgba(184, 138, 68, 0.12);
+    }
+
+    .tone-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      margin: 0 auto 5px;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+
+    .match-card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .match-swatch {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background-size: cover;
+      flex-shrink: 0;
+    }
+
+    .match-score {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--success);
+      background: rgba(44, 122, 81, 0.12);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .mix-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mix-preview-card {
+      height: 110px;
+      border-radius: 14px;
+      background-size: cover;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .mix-preview-label {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(28, 23, 20, 0.78);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .calc-result-box {
+      background: linear-gradient(135deg, rgba(184, 138, 68, 0.14), rgba(229, 207, 167, 0.25));
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .calc-meters {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn.active .nav-icon-wrap {
+      background: rgba(184, 138, 68, 0.16);
+      color: var(--gold-dark);
+    }
+
+    .nav-icon-wrap {
+      width: 40px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s;
+    }
+
+    .cart-badge {
+      position: absolute;
+      top: 8px;
+      right: calc(50% - 22px);
+      background: var(--gold-dark);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: none;
+      place-items: center;
+      padding: 0 4px;
+    }
+
+    .cart-badge.visible {
+      display: grid;
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 15, 12, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 18px calc(24px + var(--safe-bottom));
+      max-height: 85dvh;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--accent);
+      color: var(--gold-light);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark">G</div>
+        <div>
+          <div class="brand-title">GAZLAMA</div>
+          <div class="brand-sub">Ayollar Matolari &amp; 3D Atelye</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn" id="hdrGo3D" type="button">
+          <span>✨</span> 3D Kiyim
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Panels -->
+    <main class="panels-wrap">
+      <!-- PANEL 1: MATOLAR KATALOGI -->
+      <section class="panel active" id="panel-catalog">
+        <div class="section-head">
+          <h2 class="section-title">Yangi Kelgan Matolar</h2>
+          <span class="section-badge">✦ Yangi kolleksiya</span>
+        </div>
+
+        <div class="marquee-viewport">
+          <div class="marquee-track" id="newArrivalsTrack"></div>
+        </div>
+
+        <div class="section-head" style="padding-top: 6px;">
+          <h2 class="section-title">Barcha Matolar</h2>
+          <span class="section-badge" id="catalogCount">12 xil</span>
+        </div>
+
+        <div class="catalog-controls">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" class="search-input" id="searchInput" placeholder="Mato nomi yoki tarkibini qidiring..." />
+          </div>
+          <div class="filter-chips" id="filterChips">
+            <button class="chip active" data-cat="all" type="button">Barchasi</button>
+            <button class="chip" data-cat="milliy" type="button">Atlas &amp; Adras</button>
+            <button class="chip" data-cat="ipak" type="button">Ipak &amp; Satin</button>
+            <button class="chip" data-cat="oqshom" type="button">Baxmal &amp; Lureks</button>
+            <button class="chip" data-cat="yengil" type="button">Shifon &amp; Organza</button>
+            <button class="chip" data-cat="klassik" type="button">Tvid &amp; Zig'ir</button>
+          </div>
+        </div>
+
+        <div class="fabric-grid" id="fabricGrid"></div>
+      </section>
+
+      <!-- PANEL 2: 3D KIYIMXONA -->
+      <section class="panel panel-3d" id="panel-3d">
+        <div class="stage-3d-wrap" id="stage3dWrap">
+          <canvas id="canvas3d"></canvas>
+          <div class="dress-shimmer" id="dressShimmer"></div>
+
+          <div class="stage-loader" id="stageLoader">
+            <div class="spinner"></div>
+            <div style="font-size: 12.5px; font-weight: 600; color: var(--accent);">3D Atelye yuklanmoqda...</div>
+          </div>
+
+          <div class="stage-top-bar">
+            <div class="stage-fabric-chip">
+              <div class="stage-fabric-dot" id="stageFabricDot"></div>
+              <div class="stage-fabric-meta">
+                <div class="stage-fabric-name" id="stageFabricName">Marg'ilon Qirollik Atlasi</div>
+                <div class="stage-fabric-sub" id="stageFabricSub">145 000 so'm/m • Eni 1.10 m</div>
+              </div>
+            </div>
+            <div class="stage-tools">
+              <button class="icon-circle-btn active" id="btnAutoSpin" title="Model aylanishi" type="button">⟳</button>
+              <button class="icon-circle-btn" id="btnBgCycle" title="Sahna yorug'ligi" type="button">◐</button>
+              <button class="icon-circle-btn" id="btnSaveLook" title="Lookbookga saqlash" type="button">♥</button>
+            </div>
+          </div>
+
+          <!-- Yonida aylanib yuruvchi matolar halqasi -->
+          <div class="orbital-dock" id="orbitalDock" title="Matoni tanlash uchun bosing">
+            <div class="orbital-ring-arc"></div>
+          </div>
+        </div>
+
+        <!-- 8 xil fason tanlash paneli -->
+        <div class="styles-drawer">
+          <div class="styles-top-info">
+            <div class="style-active-desc" id="styleActiveDesc">
+              Fason: <span>Malika (Oqshom)</span> • ~4.2 m kerak
+            </div>
+            <button class="btn-order-this" id="btnAdd3dToCart" type="button">+ Savatga (4.2 m)</button>
+          </div>
+          <div class="styles-scroll" id="stylesScroll"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: KARZINA -->
+      <section class="panel" id="panel-cart">
+        <div class="cart-wrap" id="cartContainer"></div>
+      </section>
+
+      <!-- PANEL 4: KREATIV GAZLAMA ATELYE -->
+      <section class="panel" id="panel-atelier">
+        <div class="atelier-wrap">
+          <div class="atelier-hero">
+            <h2>Gazlama Atelye &amp; AI Stilist</h2>
+            <p>Sizning rang-tipingizga mos mato, aniq metr hisobi, mato juftliklari va saqlangan obrazlaringiz bir joyda.</p>
+          </div>
+
+          <div class="sub-tabs" id="atelierSubTabs">
+            <button class="sub-tab active" data-pane="stylist" type="button">Stilist</button>
+            <button class="sub-tab" data-pane="calc" type="button">Metr Hisob</button>
+            <button class="sub-tab" data-pane="mix" type="button">Juftlik</button>
+            <button class="sub-tab" data-pane="looks" type="button">Lookbook</button>
+          </div>
+
+          <!-- 4.1 AI Stilist -->
+          <div class="atelier-pane active" id="pane-stylist">
+            <div class="card-box">
+              <h3 class="box-title">1. Teri rangingizni tanlang</h3>
+              <div class="tone-grid" id="skinToneGrid">
+                <div class="tone-opt active" data-tone="fair">
+                  <div class="tone-circle" style="background:#f5d7c4;"></div>Oqish
+                </div>
+                <div class="tone-opt" data-tone="wheat">
+                  <div class="tone-circle" style="background:#dfb18b;"></div>Bug'doy
+                </div>
+                <div class="tone-opt" data-tone="olive">
+                  <div class="tone-circle" style="background:#c5936a;"></div>O'rta
+                </div>
+                <div class="tone-opt" data-tone="deep">
+                  <div class="tone-circle" style="background:#8d5b3e;"></div>To'q
+                </div>
+              </div>
+
+              <h3 class="box-title" style="margin-top:14px;">2. Tadbir turi</h3>
+              <select class="form-select" id="stylistEvent">
+                <option value="wedding">To'y va tantanali bazm</option>
+                <option value="national">Milliy marosim / Mehmondorchilik</option>
+                <option value="office">Ofis va ishbilarmon uchrashuv</option>
+                <option value="casual">Kundalik sayr va yozgi obraz</option>
+              </select>
+            </div>
+
+            <div class="card-box">
+              <h3 class="box-title">Siz uchun ideal tavsiyalar</h3>
+              <div class="form-stack" id="stylistResults"></div>
+            </div>
+          </div>
+
+          <!-- 4.2 Aqlli Metr Kalkulyatori -->
+          <div class="atelier-pane" id="pane-calc">
+            <div class="card-box form-stack">
+              <h3 class="box-title" style="margin-bottom:0;">Aqlli Metr Kalkulyatori</h3>
+              <div>
+                <label style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Ko'ylak fasoni</label>
+                <select class="form-select" id="calcStyle"></select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <label style="font-size:11.5px;font-weight:600;color:var(--text-muted);">O'lchamingiz</label>
+                  <select class="form-select" id="calcSize">
+                    <option value="0.9">XS / S (42-44)</option>
+                    <option value="1.0" selected>M (46-48)</option>
+                    <option value="1.15">L (50-52)</option>
+                    <option value="1.3">XL - 2XL (54+)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Bo'yingiz</label>
+                  <select class="form-select" id="calcHeight">
+                    <option value="0.93">155 - 162 sm</option>
+                    <option value="1.0" selected>163 - 172 sm</option>
+                    <option value="1.09">173 - 182 sm</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Tanlangan mato</label>
+                <select class="form-select" id="calcFabric"></select>
+              </div>
+
+              <div class="calc-result-box">
+                <div style="font-size:11.5px;font-weight:600;color:var(--gold-dark);">Tavsiya etilgan sarf (eni hisobga olingan)</div>
+                <div class="calc-meters" id="calcMetersOut">3.5 m</div>
+                <div style="font-size:13px;font-weight:700;color:var(--accent);margin-top:4px;" id="calcPriceOut">507 500 so'm</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="calcTipOut">Tikuvchiga zaxira bilan yetadi</div>
+              </div>
+              <button class="btn-primary" id="btnCalcAdd" type="button">Hisoblangan metrni savatga qo'shish</button>
+            </div>
+          </div>
+
+          <!-- 4.3 Mato Juftligi -->
+          <div class="atelier-pane" id="pane-mix">
+            <div class="card-box form-stack">
+              <h3 class="box-title" style="margin-bottom:0;">Kombinatsiya Laboratoriyasi</h3>
+              <p style="margin:0;font-size:12px;color:var(--text-muted);">Asosiy ko'ylak matosi bilan sharf, nimcha yoki bezak matosining uyg'unligini tekshiring.</p>
+              <div class="mix-stage">
+                <div class="mix-preview-card" id="mixPreview1">
+                  <div class="mix-preview-label" id="mixLabel1">Asosiy</div>
+                </div>
+                <div class="mix-preview-card" id="mixPreview2">
+                  <div class="mix-preview-label" id="mixLabel2">Bezak / Sharf</div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <select class="form-select" id="mixSelect1"></select>
+                <select class="form-select" id="mixSelect2"></select>
+              </div>
+              <div style="padding:10px;border-radius:12px;background:var(--bg-soft);font-size:12px;font-weight:600;text-align:center;" id="mixVerdict">
+                ✦ Hashamatli kontrast uyg'unlik!
+              </div>
+              <button class="btn-primary" id="btnMixToCart" type="button">Ikkalasini savatga qo'shish (3 m + 1.5 m)</button>
+            </div>
+          </div>
+
+          <!-- 4.4 Lookbook -->
+          <div class="atelier-pane" id="pane-looks">
+            <div class="card-box">
+              <h3 class="box-title">Saqlangan Obrazlaringiz</h3>
+              <div class="form-stack" id="lookbookList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-panel="catalog" type="button">
+        <div class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </div>
+        <span>Matolar</span>
+      </button>
+
+      <button class="nav-btn" data-panel="3d" type="button">
+        <div class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l3 5 4 2-2 13H7L5 9l4-2 3-5z"></path>
+          </svg>
+        </div>
+        <span>3D Kiyim</span>
+      </button>
+
+      <button class="nav-btn" data-panel="cart" type="button">
+        <span class="cart-badge" id="cartBadge">0</span>
+        <div class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </div>
+        <span>Savatcha</span>
+      </button>
+
+      <button class="nav-btn" data-panel="atelier" type="button">
+        <div class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"></path>
+          </svg>
+        </div>
+        <span>Atelye</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fabric Detail Modal -->
+  <div class="modal-backdrop" id="fabricModal">
+    <div class="modal-sheet" id="fabricModalContent"></div>
+  </div>
+
+  <!-- Order Success Modal -->
+  <div class="modal-backdrop" id="orderModal">
+    <div class="modal-sheet" id="orderModalContent"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =====================================================
+    // 1. TELEGRAM WEBAPP INTEGRATION (SAFE)
+    // =====================================================
+    const tg = window.Telegram?.WebApp || null;
+    try {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor?.('#faf7f2');
+        tg.setBackgroundColor?.('#faf7f2');
+      }
+    } catch (_) {}
+
+    function haptic(type = 'light') {
+      try {
+        tg?.HapticFeedback?.impactOccurred?.(type);
+      } catch (_) {}
+    }
+
+    // =====================================================
+    // 2. DATA: 12 LUXURY FABRICS & 8 DRESS STYLES
+    // =====================================================
+    const FABRICS = [
+      {
+        id: 'atlas-bahor',
+        name: "Marg'ilon Qirollik Atlasi",
+        category: 'milliy',
+        catLabel: 'Milliy Atlas',
+        price: 145000,
+        width: 1.10,
+        comp: '100% Tabiiy ipak',
+        isNew: true,
+        pattern: 'ikat-atlas',
+        palette: ['#9e1c36', '#e6b84c', '#186b52', '#fff7e8'],
+        sheen: 0.9,
+        roughness: 0.28,
+        metalness: 0.08,
+        clearcoat: 0.45,
+        opacity: 1,
+        tones: ['wheat', 'olive', 'deep'],
+        events: ['wedding', 'national'],
+        desc: "Qo'lda bo'yalgan an'anaviy abrbandi naqshli sof Marg'ilon ipagi. Yaltiroq jilosi bayramona ko'ylaklarga o'zgacha salobat beradi."
+      },
+      {
+        id: 'baxmal-yulduz',
+        name: 'Qora Baxmal «Tungi Yulduz»',
+        category: 'oqshom',
+        catLabel: 'Qirollik Baxmal',
+        price: 130000,
+        width: 1.50,
+        comp: 'Ipak-paxta baxmal',
+        isNew: true,
+        pattern: 'velvet',
+        palette: ['#18121e', '#2c1f35', '#4c385a', '#0c0910'],
+        sheen: 1.0,
+        roughness: 0.78,
+        metalness: 0.02,
+        clearcoat: 0.0,
+        opacity: 1,
+        tones: ['fair', 'wheat', 'olive', 'deep'],
+        events: ['wedding', 'office'],
+        desc: "Chuqur qora va to'q olxo'ri jiloli yumshoq baxmal. Yorug'lik tushganda ipak tuklari mayin tovlanadi."
+      },
+      {
+        id: 'shifon-atirgul',
+        name: "Ipak Shifon «Atirgul Bog'i»",
+        category: 'yengil',
+        catLabel: 'Tabiiy Shifon',
+        price: 95000,
+        width: 1.50,
+        comp: '100% Ipak shifon',
+        isNew: true,
+        pattern: 'floral',
+        palette: ['#f8ece6', '#c8526b', '#567c55', '#e49aa8'],
+        sheen: 0.4,
+        roughness: 0.55,
+        metalness: 0.0,
+        clearcoat: 0.0,
+        opacity: 0.92,
+        tones: ['fair', 'wheat'],
+        events: ['casual', 'wedding'],
+        desc: "Havo o'tkazuvchi yengil shifon ustida akvarel atirgullar. Yozgi va romantik fasonlar uchun beqiyos."
+      },
+      {
+        id: 'satin-zumrad',
+        name: 'Zumrad Krep-Satin «Malika»',
+        category: 'ipak',
+        catLabel: 'Krep-Satin',
+        price: 110000,
+        width: 1.50,
+        comp: 'Zich krep-satin',
+        isNew: true,
+        pattern: 'satin',
+        palette: ['#0c5c43', '#168762', '#063b2a', '#63c29f'],
+        sheen: 1.0,
+        roughness: 0.16,
+        metalness: 0.12,
+        clearcoat: 0.8,
+        opacity: 1,
+        tones: ['fair', 'wheat', 'olive', 'deep'],
+        events: ['wedding', 'office'],
+        desc: "Suvdek oquvchan va oynadek yaltiroq zumrad krep-satin. Qomatni nafis ta'kidlaydigan oqshom liboslari uchun ideal."
+      },
+      {
+        id: 'lureks-shafaq',
+        name: 'Oltin Lureks «Shafaq»',
+        category: 'oqshom',
+        catLabel: 'Lureks',
+        price: 125000,
+        width: 1.45,
+        comp: 'Lureks & ipak tolasi',
+        isNew: true,
+        pattern: 'lurex',
+        palette: ['#cfa45e', '#f5dca4', '#8f6729', '#fff4d6'],
+        sheen: 0.9,
+        roughness: 0.25,
+        metalness: 0.52,
+        clearcoat: 0.5,
+        opacity: 1,
+        tones: ['wheat', 'olive', 'deep'],
+        events: ['wedding', 'national'],
+        desc: "Mayin oltin iplar to'qilgan shafaq rang mato. Kechki chiroqlarda marvariddek yarqiraydi."
+      },
+      {
+        id: 'adras-samarqand',
+        name: 'Xon-Adras «Samarqand»',
+        category: 'milliy',
+        catLabel: 'Milliy Adras',
+        price: 115000,
+        width: 1.10,
+        comp: '70% ipak, 30% paxta',
+        isNew: false,
+        pattern: 'ikat-adras',
+        palette: ['#18427a', '#2da2b8', '#f5efe2', '#d49a3a'],
+        sheen: 0.55,
+        roughness: 0.45,
+        metalness: 0.0,
+        clearcoat: 0.1,
+        opacity: 1,
+        tones: ['fair', 'olive', 'deep'],
+        events: ['national', 'casual'],
+        desc: "Shaklini yaxshi ushlab turuvchi zich Samarqand adrasi. Zamonaviy peplum va blazer fasonlar uchun juda qulay."
+      },
+      {
+        id: 'tvid-chanel',
+        name: 'Fransuz Bukle Tvidi',
+        category: 'klassik',
+        catLabel: 'Bukle Tvid',
+        price: 165000,
+        width: 1.50,
+        comp: 'Jun, paxta, lureks',
+        isNew: false,
+        pattern: 'tweed',
+        palette: ['#efe8dc', '#2a2420', '#c7a262', '#b9afa2'],
+        sheen: 0.25,
+        roughness: 0.88,
+        metalness: 0.05,
+        clearcoat: 0.0,
+        opacity: 1,
+        tones: ['fair', 'wheat', 'olive'],
+        events: ['office', 'casual'],
+        desc: "Parij podiumlari uslubidagi relefli bukle tvid. Kostyum-ko'ylaklar va klassik obrazlar uchun."
+      },
+      {
+        id: 'organza-bulut',
+        name: 'Marvarid Organza «Bulut»',
+        category: 'yengil',
+        catLabel: 'Kristall Organza',
+        price: 88000,
+        width: 1.50,
+        comp: 'Kristall organza',
+        isNew: false,
+        pattern: 'organza',
+        palette: ['#ede3f5', '#ffffff', '#c9b4de', '#f7eefc'],
+        sheen: 1.0,
+        roughness: 0.22,
+        metalness: 0.18,
+        clearcoat: 0.75,
+        opacity: 0.86,
+        tones: ['fair', 'deep'],
+        events: ['wedding', 'casual'],
+        desc: "Xameleon tusli marvarid organza — hajmli puff yenglar va ko'p qavatli romantik yubkalarni mukammal ushlaydi."
+      },
+      {
+        id: 'krep-venera',
+        name: 'Bordo Krep-Jorjet «Venera»',
+        category: 'ipak',
+        catLabel: 'Krep-Jorjet',
+        price: 85000,
+        width: 1.50,
+        comp: 'Yuqori sifatli krep',
+        isNew: false,
+        pattern: 'crepe',
+        palette: ['#691928', '#8c2638', '#450d18', '#b0485b'],
+        sheen: 0.45,
+        roughness: 0.62,
+        metalness: 0.0,
+        clearcoat: 0.0,
+        opacity: 1,
+        tones: ['fair', 'wheat', 'deep'],
+        events: ['office', 'wedding', 'national'],
+        desc: "G'ijimlanmaydigan, mayin qumsimon teksturali to'q olcha krep. Istalgan fasonni silliq va ozoda ko'rsatadi."
+      },
+      {
+        id: 'gipyur-oqshom',
+        name: 'Kumush Gipyur «Oqshom»',
+        category: 'oqshom',
+        catLabel: 'Kashtali To\'r',
+        price: 155000,
+        width: 1.35,
+        comp: 'Kashtali gipyur to\'r',
+        isNew: true,
+        pattern: 'lace',
+        palette: ['#e5dcd0', '#b7a99a', '#fffaf2', '#8f8172'],
+        sheen: 0.7,
+        roughness: 0.45,
+        metalness: 0.25,
+        clearcoat: 0.2,
+        opacity: 0.95,
+        tones: ['fair', 'wheat', 'olive', 'deep'],
+        events: ['wedding'],
+        desc: "Nozik gul kashtali shohona gipyur. Kelin-kuyov bazmlari va tantanali oqshomlar malikasi bo'lish uchun."
+      },
+      {
+        id: 'shoyi-osmon',
+        name: 'Armani Shoyi «Osmon»',
+        category: 'ipak',
+        catLabel: 'Armani Shoyi',
+        price: 120000,
+        width: 1.45,
+        comp: 'Yumshoq ipak',
+        isNew: false,
+        pattern: 'satin',
+        palette: ['#87b5d6', '#b8d7ed', '#5684a8', '#e6f3fc'],
+        sheen: 0.95,
+        roughness: 0.20,
+        metalness: 0.1,
+        clearcoat: 0.65,
+        opacity: 1,
+        tones: ['fair', 'olive', 'deep'],
+        events: ['casual', 'office', 'wedding'],
+        desc: "Salqin moviy osmon rangidagi mayin armani shoyi. Tanaga salqinlik va ko'rinishga poklik bag'ishlaydi."
+      },
+      {
+        id: 'zigir-eko',
+        name: 'Tabiiy Zaytun Zig\'ir',
+        category: 'klassik',
+        catLabel: '100% Zig\'ir (Linen)',
+        price: 78000,
+        width: 1.50,
+        comp: '100% tabiiy zig\'ir',
+        isNew: false,
+        pattern: 'linen',
+        palette: ['#7f8c69', '#a3af8e', '#5d694b', '#c6cfB4'],
+        sheen: 0.15,
+        roughness: 0.92,
+        metalness: 0.0,
+        clearcoat: 0.0,
+        opacity: 1,
+        tones: ['wheat', 'olive', 'fair'],
+        events: ['casual', 'office'],
+        desc: "Issiq yoz kunlari uchun nafas oluvchi tabiiy zaytun zig'iri. Minimalistik va qulay ko'ylaklar uchun."
+      }
+    ];
+
+    const DRESS_STYLES = [
+      { id: 'malika', name: 'Malika', tag: 'Oqshom Keng', meters: 4.2, desc: "Korsetli yurakcha yoqa va uzun burmali shohona etak" },
+      { id: 'milliy', name: 'Samarqand', tag: 'Milliy Peplum', meters: 3.2, desc: "3/4 qo'ng'iroq yeng va nafis peplum belbogi" },
+      { id: 'kokteyl', name: 'Parij', tag: 'Zapax Kokteyl', meters: 2.4, desc: "Asimmetrik V-yoqa, bog'ichli bel va hilpiragan etak" },
+      { id: 'sirena', name: 'Sirena', tag: 'Yelka Ochiq', meters: 3.0, desc: "Qomatga yopishgan siluet va tizzadan kengaygan etak" },
+      { id: 'plisse', name: 'Nafis', tag: 'Plisse + Yopinchiq', meters: 4.5, desc: "Mayda plisse burmalar va yelkadagi shohona yopinchiq" },
+      { id: 'klassik', name: 'Ledi', tag: 'Blazer Kostyum', meters: 2.6, desc: "Klassik yoqa, tilla tugmalar va uzun tikilgan yeng" },
+      { id: 'kaftan', name: 'Sharq', tag: 'Qirollik Kaftani', meters: 3.8, desc: "Keng kimono yengli va zarli jiyakli uzun kaftan" },
+      { id: 'romantik', name: 'Bahor', tag: 'Puff-Yengli', meters: 3.4, desc: "Kvadrat yoqa, hajmli puff yeng va 3 qavatli etak" }
+    ];
+
+    // =====================================================
+    // 3. PROCEDURAL HIGH-RES FABRIC TEXTURE GENERATOR
+    // =====================================================
+    const textureCache = new Map();
+
+    function getFabricVisuals(fabric) {
+      if (textureCache.has(fabric.id)) return textureCache.get(fabric.id);
+
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bctx = bumpCanvas.getContext('2d');
+
+      const [c1, c2, c3, c4] = fabric.palette;
+
+      // Base fill
+      ctx.fillStyle = c1;
+      ctx.fillRect(0, 0, size, size);
+      bctx.fillStyle = '#808080';
+      bctx.fillRect(0, 0, size, size);
+
+      if (fabric.pattern === 'ikat-atlas' || fabric.pattern === 'ikat-adras') {
+        const cols = fabric.pattern === 'ikat-atlas' ? 8 : 6;
+        const colW = size / cols;
+        for (let i = 0; i < cols; i++) {
+          const x = i * colW;
+          const grad = ctx.createLinearGradient(x, 0, x + colW, 0);
+          grad.addColorStop(0, c1);
+          grad.addColorStop(0.5, i % 2 === 0 ? c2 : c3);
+          grad.addColorStop(1, c1);
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, 0, colW + 1, size);
+
+          // Feathered ikat diamond motif
+          for (let y = 0; y < size; y += 64) {
+            for (let s = -4; s <= 4; s++) {
+              ctx.fillStyle = s === 0 ? c4 : (Math.abs(s) < 3 ? c2 : c3);
+              ctx.globalAlpha = 0.72 - Math.abs(s) * 0.1;
+              const w = (colW * 0.68) * (1 - Math.abs(s) / 5);
+              const cx = x + colW * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(cx, y + 4 + Math.abs(s) * 3);
+              ctx.lineTo(cx + w * 0.5, y + 32);
+              ctx.lineTo(cx, y + 60 - Math.abs(s) * 3);
+              ctx.lineTo(cx - w * 0.5, y + 32);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+        // Fine silk thread lines
+        bctx.fillStyle = '#929292';
+        for (let y = 0; y < size; y += 3) {
+          bctx.fillRect(0, y, size, 1);
+        }
+      } else if (fabric.pattern === 'floral') {
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, '#fff8f5');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Soft botanical roses (tiled cleanly)
+        const positions = [
+          [90, 90], [270, 60], [430, 140],
+          [160, 260], [360, 290], [70, 410],
+          [260, 440], [450, 400]
+        ];
+        positions.forEach(([px, py], idx) => {
+          // Leaves
+          ctx.fillStyle = c3;
+          ctx.globalAlpha = 0.72;
+          for (let a = 0; a < 3; a++) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(idx + a * 2.1);
+            ctx.beginPath();
+            ctx.ellipse(24, 0, 18, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          // Rose petals
+          for (let r = 24; r >= 6; r -= 5) {
+            ctx.fillStyle = r % 2 === 0 ? c2 : c4;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.arc(px + Math.sin(r) * 2, py + Math.cos(r) * 2, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.globalAlpha = 1;
+      } else if (fabric.pattern === 'tweed') {
+        ctx.fillStyle = c1;
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y += 8) {
+          for (let x = 0; x < size; x += 8) {
+            const rnd = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+            ctx.fillStyle = Math.abs(rnd) > 0.78 ? c2 : (Math.abs(rnd) > 0.55 ? c3 : c4);
+            ctx.fillRect(x, y, 6, 3);
+            ctx.fillRect(x + 2, y + 4, 3, 4);
+            bctx.fillStyle = Math.abs(rnd) > 0.5 ? '#b8b8b8' : '#585858';
+            bctx.fillRect(x, y, 5, 4);
+          }
+        }
+      } else if (fabric.pattern === 'lurex') {
+        const g = ctx.createLinearGradient(0, 0, size, size);
+        g.addColorStop(0, c1);
+        g.addColorStop(0.5, c2);
+        g.addColorStop(1, c3);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 1600; i++) {
+          const x = ((i * 73) % size);
+          const y = ((i * 137) % size);
+          ctx.fillStyle = i % 3 === 0 ? c4 : '#ffffff';
+          ctx.globalAlpha = 0.45 + (i % 5) * 0.1;
+          ctx.fillRect(x, y, 2, 2);
+          bctx.fillStyle = '#cfcfcf';
+          bctx.fillRect(x, y, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+      } else if (fabric.pattern === 'lace') {
+        ctx.fillStyle = c1;
+        ctx.fillRect(0, 0, size, size);
+        // Delicate lace mandala grid
+        const step = 64;
+        for (let y = 32; y < size; y += step) {
+          for (let x = 32; x < size; x += step) {
+            ctx.strokeStyle = c3;
+            ctx.lineWidth = 2.2;
+            bctx.strokeStyle = '#d4d4d4';
+            bctx.lineWidth = 3;
+            for (let p = 0; p < 8; p++) {
+              const ang = (p / 8) * Math.PI * 2;
+              const cx = x + Math.cos(ang) * 14;
+              const cy = y + Math.sin(ang) * 14;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+              ctx.stroke();
+              bctx.beginPath();
+              bctx.arc(cx, cy, 9, 0, Math.PI * 2);
+              bctx.stroke();
+            }
+            ctx.fillStyle = c2;
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (fabric.pattern === 'velvet') {
+        const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 360);
+        g.addColorStop(0, c3);
+        g.addColorStop(0.55, c2);
+        g.addColorStop(1, c4);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 2400; i++) {
+          const x = (i * 97) % size;
+          const y = (i * 53) % size;
+          bctx.fillStyle = i % 2 === 0 ? '#9c9c9c' : '#646464';
+          bctx.fillRect(x, y, 2, 2);
+        }
+      } else if (fabric.pattern === 'linen' || fabric.pattern === 'crepe') {
+        ctx.fillStyle = c1;
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y += 4) {
+          ctx.fillStyle = y % 8 === 0 ? c2 : c3;
+          ctx.globalAlpha = 0.14;
+          ctx.fillRect(0, y, size, 2);
+          bctx.fillStyle = y % 8 === 0 ? '#a4a4a4' : '#686868';
+          bctx.fillRect(0, y, size, 2);
+        }
+        for (let x = 0; x < size; x += 4) {
+          ctx.fillStyle = x % 8 === 0 ? c4 : c3;
+          ctx.globalAlpha = 0.1;
+          ctx.fillRect(x, 0, 2, size);
+          bctx.fillStyle = x % 8 === 0 ? '#9c9c9c' : '#707070';
+          bctx.fillRect(x, 0, 2, size);
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        // Satin / Organza subtle silk gradient weave
+        const g = ctx.createLinearGradient(0, 0, size, size);
+        g.addColorStop(0, c1);
+        g.addColorStop(0.45, c2);
+        g.addColorStop(0.75, c4);
+        g.addColorStop(1, c3);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y += 2) {
+          bctx.fillStyle = y % 4 === 0 ? '#8c8c8c' : '#7a7a7a';
+          bctx.fillRect(0, y, size, 1);
+        }
+      }
+
+      const dataUrl = colorCanvas.toDataURL('image/jpeg', 0.88);
+      const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
+      colorTex.wrapS = THREE.RepeatWrapping;
+      colorTex.wrapT = THREE.RepeatWrapping;
+      colorTex.anisotropy = 4;
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.wrapS = THREE.RepeatWrapping;
+      bumpTex.wrapT = THREE.RepeatWrapping;
+
+      const result = { dataUrl, colorTex, bumpTex };
+      textureCache.set(fabric.id, result);
+      return result;
+    }
+
+    // Pre-generate visuals cleanly
+    FABRICS.forEach(getFabricVisuals);
+
+    // =====================================================
+    // 4. APPLICATION STATE
+    // =====================================================
+    const state = {
+      activePanel: 'catalog',
+      category: 'all',
+      search: '',
+      selectedFabricId: FABRICS[0].id,
+      selectedStyleId: DRESS_STYLES[0].id,
+      cart: [],
+      promoCode: '',
+      promoDiscount: 0,
+      deliveryCost: 25000,
+      lookbook: [],
+      skinTone: 'fair',
+      autoSpin: true,
+      bgMode: 0
+    };
+
+    try {
+      const savedCart = localStorage.getItem('gazlama_cart_v1');
+      if (savedCart) state.cart = JSON.parse(savedCart) || [];
+      const savedLooks = localStorage.getItem('gazlama_looks_v1');
+      if (savedLooks) state.lookbook = JSON.parse(savedLooks) || [];
+    } catch (_) {}
+
+    function persistState() {
+      try {
+        localStorage.setItem('gazlama_cart_v1', JSON.stringify(state.cart));
+        localStorage.setItem('gazlama_looks_v1', JSON.stringify(state.lookbook));
+      } catch (_) {}
+    }
+
+    function formatSom(n) {
+      return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // =====================================================
+    // 5. PANEL 1: CATALOG & NEW ARRIVALS MARQUEE
+    // =====================================================
+    function renderNewArrivals() {
+      const track = document.getElementById('newArrivalsTrack');
+      const newItems = FABRICS.filter(f => f.isNew);
+      // Duplicate twice for seamless infinite marquee
+      const doubled = [...newItems, ...newItems];
+      track.innerHTML = doubled.map(f => {
+        const vis = getFabricVisuals(f);
+        return `
+          <div class="new-card" data-try-fabric="${f.id}">
+            <div class="new-swatch" style="background-image:url('${vis.dataUrl}')">
+              <span class="new-tag">Yangi</span>
+            </div>
+            <div class="new-info">
+              <div class="new-name">${f.name}</div>
+              <div class="new-meta">
+                <span class="new-price">${formatSom(f.price)}</span>
+                <span class="new-width">Eni ${f.width.toFixed(2)}m</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('fabricGrid');
+      const q = state.search.trim().toLowerCase();
+      const filtered = FABRICS.filter(f => {
+        const catOk = state.category === 'all' || f.category === state.category;
+        const qOk = !q || f.name.toLowerCase().includes(q) || f.comp.toLowerCase().includes(q) || f.catLabel.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+
+      document.getElementById('catalogCount').textContent = `${filtered.length} xil`;
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);">Mos mato topilmadi</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(f => {
+        const vis = getFabricVisuals(f);
+        return `
+          <article class="fabric-card">
+            <div class="fabric-thumb" style="background-image:url('${vis.dataUrl}')" data-open-detail="${f.id}">
+              ${f.isNew ? '<span class="new-tag">Yangi</span>' : ''}
+              <span class="fabric-width-pill">Eni: ${f.width.toFixed(2)} m</span>
+            </div>
+            <div class="fabric-body">
+              <div>
+                <div class="fabric-cat">${f.catLabel}</div>
+                <h3 class="fabric-title">${f.name}</h3>
+                <div class="fabric-comp">${f.comp}</div>
+              </div>
+              <div>
+                <div class="fabric-price-row">
+                  <div class="fabric-price">${formatSom(f.price)} <span>/ metr</span></div>
+                </div>
+                <div class="fabric-actions" style="margin-top:8px;">
+                  <button class="btn-try" data-try-fabric="${f.id}" type="button">👗 3D Kiydirish</button>
+                  <button class="btn-cart-mini" data-add-fabric="${f.id}" type="button" title="Savatga qo'shish">+</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openFabricModal(fabricId) {
+      const f = FABRICS.find(x => x.id === fabricId);
+      if (!f) return;
+      const vis = getFabricVisuals(f);
+      const modal = document.getElementById('fabricModal');
+      document.getElementById('fabricModalContent').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span class="section-badge">${f.catLabel}</span>
+          <button type="button" id="closeFabricModal" style="border:none;background:var(--bg-soft);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;">×</button>
+        </div>
+        <div style="height:180px;border-radius:16px;background-image:url('${vis.dataUrl}');background-size:cover;margin-bottom:14px;position:relative;border:1px solid var(--border);">
+          <span class="fabric-width-pill">Eni: ${f.width.toFixed(2)} m</span>
+        </div>
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:25px;margin:0;">${f.name}</h2>
+        <div style="font-size:13px;color:var(--gold-dark);font-weight:700;margin:4px 0 8px;">${formatSom(f.price)} / metr • ${f.comp}</div>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin:0 0 16px;">${f.desc}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="btn-primary" id="modalTry3D" data-id="${f.id}" type="button">👗 3D Qizga kiydirish</button>
+          <button class="btn-gold" id="modalAddCart" data-id="${f.id}" type="button" style="border-radius:14px;">+ Savatga (2 m)</button>
+        </div>
+      `;
+      modal.classList.add('open');
+      document.getElementById('closeFabricModal').onclick = () => modal.classList.remove('open');
+      document.getElementById('modalTry3D').onclick = () => {
+        modal.classList.remove('open');
+        goTo3DWithFabric(f.id);
+      };
+      document.getElementById('modalAddCart').onclick = () => {
+        addToCart(f.id, 2.0, null);
+        modal.classList.remove('open');
+      };
+    }
+
+    // =====================================================
+    // 6. THREE.JS 3D REALISTIC FASHION MODEL & 8 DRESSES
+    // =====================================================
+    let scene, camera, renderer, controls;
+    let mannequinGroup, dressGroup;
+    let threeReady = false;
+    let clock = new THREE.Clock();
+
+    // Parametric surface builder with seamless U-seam normal averaging
+    function buildParametricSurface(uSegs, vSegs, evalFn, uRepeat = 2, vRepeat = 2, closedU = true) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let j = 0; j <= vSegs; j++) {
+        const v = j / vSegs;
+        for (let i = 0; i <= uSegs; i++) {
+          const u = i / uSegs;
+          const p = evalFn(u, v);
+          positions.push(p.x, p.y, p.z);
+          uvs.push(u * uRepeat, v * vRepeat);
+        }
+      }
+
+      const row = uSegs + 1;
+      for (let j = 0; j < vSegs; j++) {
+        for (let i = 0; i < uSegs; i++) {
+          const a = j * row + i;
+          const b = j * row + (i + 1);
+          const c = (j + 1) * row + (i + 1);
+          const d = (j + 1) * row + i;
+          indices.push(a, b, c);
+          indices.push(a, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      // Eliminate vertical shading seam where u=0 meets u=1
+      if (closedU) {
+        const norm = geo.attributes.normal;
+        for (let j = 0; j <= vSegs; j++) {
+          const i0 = j * row;
+          const i1 = j * row + uSegs;
+          const nx = (norm.getX(i0) + norm.getX(i1)) * 0.5;
+          const ny = (norm.getY(i0) + norm.getY(i1)) * 0.5;
+          const nz = (norm.getZ(i0) + norm.getZ(i1)) * 0.5;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          norm.setXYZ(i0, nx / len, ny / len, nz / len);
+          norm.setXYZ(i1, nx / len, ny / len, nz / len);
+        }
+        norm.needsUpdate = true;
+      }
+      return geo;
+    }
+
+    // Smooth female torso anatomical profile
+    function smoothStep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function gauss(x, mu, sigma) {
+      const d = (x - mu) / sigma;
+      return Math.exp(-0.5 * d * d);
+    }
+
+    function torsoProfile(y, theta) {
+      // Natural S-curve spine offset along Z
+      const zSpine =
+        -0.018 * gauss(y, 0.85, 0.09) +
+        0.014 * gauss(y, 1.05, 0.08) +
+        0.016 * gauss(y, 1.24, 0.09) -
+        0.01 * smoothStep(1.32, 1.48, y);
+
+      // Width (X) & Depth (Z) interpolation
+      const rx =
+        0.168 * gauss(y, 0.83, 0.11) +
+        0.106 * gauss(y, 1.03, 0.09) +
+        0.146 * gauss(y, 1.26, 0.12) +
+        0.175 * gauss(y, 1.38, 0.06) +
+        0.046 * smoothStep(1.39, 1.48, y);
+
+      // Base ellipse radii smoothed cleanly via piecewise anchors
+      let width = 0.11;
+      let depth = 0.085;
+      if (y < 0.86) {
+        const t = smoothStep(0.76, 0.86, y);
+        width = 0.155 + t * 0.016;
+        depth = 0.108 + t * 0.006;
+      } else if (y < 1.04) {
+        const t = smoothStep(0.86, 1.04, y);
+        width = 0.171 - t * 0.062;
+        depth = 0.114 - t * 0.032;
+      } else if (y < 1.25) {
+        const t = smoothStep(1.04, 1.25, y);
+        width = 0.109 + t * 0.038;
+        depth = 0.082 + t * 0.020;
+      } else if (y < 1.40) {
+        const t = smoothStep(1.25, 1.40, y);
+        width = 0.147 + t * 0.028;
+        depth = 0.102 - t * 0.032;
+      } else {
+        const t = smoothStep(1.40, 1.49, y);
+        width = 0.175 * (1 - t) + 0.044 * t;
+        depth = 0.070 * (1 - t) + 0.044 * t;
+      }
+
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      // Realistic dual bust contour on front (+Z) & glute curve on back (-Z)
+      const bustBump =
+        0.036 *
+        gauss(y, 1.23, 0.055) *
+        Math.max(0, cosT) *
+        (gauss(theta, 0.44, 0.30) + gauss(theta, Math.PI * 2 - 0.44, 0.30));
+
+      const gluteBump =
+        0.032 *
+        gauss(y, 0.83, 0.065) *
+        Math.max(0, -cosT) *
+        (0.55 + 0.45 * Math.pow(Math.sin(theta), 2));
+
+      const rScale = 1 + bustBump * 2.2 + gluteBump * 1.8;
+
+      const x = width * sinT * (1 + bustBump * 0.5);
+      const z = zSpine + depth * cosT * rScale;
+
+      return { x, y, z, width, depth, zSpine };
+    }
+
+    function createMannequin() {
+      const group = new THREE.Group();
+
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe6baa0,
+        roughness: 0.44,
+        metalness: 0.0,
+        sheen: 0.35,
+        sheenColor: new THREE.Color(0xffdfd0),
+        clearcoat: 0.06
+      });
+
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: 0x221713,
+        roughness: 0.34,
+        metalness: 0.08
+      });
+
+      const shoeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1e1816,
+        roughness: 0.22,
+        metalness: 0.15,
+        clearcoat: 0.7
+      });
+
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xdab266,
+        roughness: 0.22,
+        metalness: 0.88
+      });
+
+      // 1. Torso & Neck (y: 0.77 .. 1.50)
+      const torsoGeo = buildParametricSurface(48, 44, (u, v) => {
+        const y = 0.77 + v * 0.73;
+        const theta = u * Math.PI * 2;
+        return torsoProfile(y, theta);
+      }, 1, 1, true);
+      const torso = new THREE.Mesh(torsoGeo, skinMat);
+      torso.castShadow = true;
+      torso.receiveShadow = true;
+      group.add(torso);
+
+      // 2. Head (Sculpted oval face + jaw)
+      const headGeo = buildParametricSurface(32, 24, (u, v) => {
+        const phi = v * Math.PI;
+        const theta = u * Math.PI * 2;
+        const rx = 0.072 * Math.sin(phi) * (0.9 + 0.12 * smoothStep(0.3, 0.8, v));
+        const rz = 0.086 * Math.sin(phi);
+        const ry = 0.105 * (1 - Math.cos(phi)) * 0.5;
+        // subtle nose bridge on front
+        const nose = 0.011 * gauss(v, 0.48, 0.12) * Math.max(0, Math.cos(theta)) * Math.pow(Math.cos(theta), 4);
+        return {
+          x: rx * Math.sin(theta),
+          y: 1.495 + ry * 2.0,
+          z: -0.005 + (rz + nose) * Math.cos(theta)
+        };
+      }, 1, 1, true);
+      const head = new THREE.Mesh(headGeo, skinMat);
+      head.castShadow = true;
+      group.add(head);
+
+      // Subtle lips tint
+      const lipGeo = new THREE.SphereGeometry(0.016, 14, 10);
+      lipGeo.scale(1.4, 0.42, 0.55);
+      const lips = new THREE.Mesh(lipGeo, new THREE.MeshStandardMaterial({ color: 0xb55e5e, roughness: 0.38 }));
+      lips.position.set(0, 1.545, 0.078);
+      group.add(lips);
+
+      // 3. Chic Updo Hair + Chignon Bun
+      const hairCapGeo = new THREE.SphereGeometry(0.088, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.68);
+      hairCapGeo.scale(0.92, 1.12, 1.04);
+      const hairCap = new THREE.Mesh(hairCapGeo, hairMat);
+      hairCap.position.set(0, 1.615, -0.012);
+      hairCap.rotation.x = -0.35;
+      hairCap.castShadow = true;
+      group.add(hairCap);
+
+      const bunGeo = new THREE.SphereGeometry(0.048, 20, 16);
+      bunGeo.scale(1.0, 0.92, 0.85);
+      const bun = new THREE.Mesh(bunGeo, hairMat);
+      bun.position.set(0, 1.585, -0.102);
+      bun.castShadow = true;
+      group.add(bun);
+
+      // Pearl & Gold Earrings
+      [-1, 1].forEach(side => {
+        const earPearl = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xfff8ee, roughness: 0.15, clearcoat: 0.8 }));
+        earPearl.position.set(side * 0.072, 1.565, -0.002);
+        group.add(earPearl);
+      });
+
+      // 4. Sculpted Legs & Stiletto Heels
+      [-1, 1].forEach(side => {
+        const legGeo = buildParametricSurface(24, 34, (u, v) => {
+          const y = 0.08 + v * 0.74;
+          const theta = u * Math.PI * 2;
+          // Graceful leg curve from ankle -> calf -> knee -> thigh
+          let r = 0.036;
+          if (y < 0.34) {
+            r = 0.034 + smoothStep(0.10, 0.34, y) * 0.021;
+          } else if (y < 0.48) {
+            r = 0.055 - smoothStep(0.34, 0.48, y) * 0.011;
+          } else {
+            r = 0.044 + smoothStep(0.48, 0.80, y) * 0.040;
+          }
+          const xCenter = side * (0.072 + 0.014 * smoothStep(0.55, 0.82, y) - 0.016 * (1 - smoothStep(0.08, 0.35, y)));
+          const zCenter = 0.008 * gauss(y, 0.52, 0.18) - 0.012 * gauss(y, 0.32, 0.12);
+          return {
+            x: xCenter + r * Math.sin(theta),
+            y,
+            z: zCenter + r * 1.05 * Math.cos(theta)
+          };
+        }, 1, 1, true);
+        const leg = new THREE.Mesh(legGeo, skinMat);
+        leg.castShadow = true;
+        leg.receiveShadow = true;
+        group.add(leg);
+
+        // Sleek Stiletto Heel
+        const xFoot = side * 0.058;
+        const footGeo = new THREE.CapsuleGeometry(0.027, 0.11, 8, 12);
+        const foot = new THREE.Mesh(footGeo, shoeMat);
+        foot.rotation.x = Math.PI * 0.34;
+        foot.position.set(xFoot, 0.048, 0.042);
+        foot.castShadow = true;
+        group.add(foot);
+
+        const spike = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.003, 0.085, 8), shoeMat);
+        spike.position.set(xFoot, 0.042, -0.025);
+        spike.castShadow = true;
+        group.add(spike);
+      });
+
+      // 5. Sculpted Arms (aligned with pose curve)
+      [-1, 1].forEach(side => {
+        const armCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.168, 1.375, -0.015),
+          new THREE.Vector3(side * 0.205, 1.24, -0.022),
+          new THREE.Vector3(side * 0.222, 1.11, -0.015),
+          new THREE.Vector3(side * 0.215, 0.96, 0.025),
+          new THREE.Vector3(side * 0.195, 0.84, 0.052)
+        ]);
+        const armGeo = buildParametricSurface(20, 28, (u, v) => {
+          const pt = armCurve.getPoint(v);
+          const tan = armCurve.getTangent(v);
+          const up = new THREE.Vector3(0, 0, 1);
+          const n1 = new THREE.Vector3().crossVectors(tan, up).normalize();
+          const n2 = new THREE.Vector3().crossVectors(tan, n1).normalize();
+          const theta = u * Math.PI * 2;
+          // Taper arm from deltoid -> elbow -> wrist -> hand
+          let r = 0.044 - v * 0.019;
+          if (v > 0.88) r = 0.026 * (1 - (v - 0.88) / 0.14);
+          return {
+            x: pt.x + (n1.x * Math.cos(theta) + n2.x * Math.sin(theta)) * r,
+            y: pt.y + (n1.y * Math.cos(theta) + n2.y * Math.sin(theta)) * r,
+            z: pt.z + (n1.z * Math.cos(theta) + n2.z * Math.sin(theta)) * r
+          };
+        }, 1, 1, true);
+        const arm = new THREE.Mesh(armGeo, skinMat);
+        arm.castShadow = true;
+        group.add(arm);
+      });
+
+      // 6. Luxury Studio Pedestal Disc
+      const podium = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.49, 0.032, 48),
+        new THREE.MeshStandardMaterial({ color: 0xf4eee5, roughness: 0.32, metalness: 0.08 })
+      );
+      podium.position.y = -0.016;
+      podium.receiveShadow = true;
+      group.add(podium);
+
+      const goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.005, 10, 64), goldMat);
+      goldRing.rotation.x = Math.PI / 2;
+      goldRing.position.y = 0.001;
+      group.add(goldRing);
+
+      return group;
+    }
+
+    // Build 8 Distinct Realistic 3D Dress Geometries
+    function buildDressForStyle(styleId, fabricMat, accentGoldMat) {
+      const dGroup = new THREE.Group();
+
+      // Shared sleeve builder aligned to exact arm curve
+      function addSleeve(side, { startT = 0, endT = 0.82, baseR = 0.056, flareEnd = 0.0, puff = 0.0 }) {
+        const armCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.168, 1.375, -0.015),
+          new THREE.Vector3(side * 0.205, 1.24, -0.022),
+          new THREE.Vector3(side * 0.222, 1.11, -0.015),
+          new THREE.Vector3(side * 0.215, 0.96, 0.025),
+          new THREE.Vector3(side * 0.195, 0.84, 0.052)
+        ]);
+        const geo = buildParametricSurface(24, 20, (u, v) => {
+          const t = startT + v * (endT - startT);
+          const pt = armCurve.getPoint(t);
+          const tan = armCurve.getTangent(t);
+          const n1 = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 0, 1)).normalize();
+          const n2 = new THREE.Vector3().crossVectors(tan, n1).normalize();
+          const theta = u * Math.PI * 2;
+          const puffTerm = puff * Math.sin(v * Math.PI);
+          const flareTerm = flareEnd * Math.pow(v, 1.8) * (1 + 0.12 * Math.sin(theta * 6));
+          const r = baseR * (1 - v * 0.25) + puffTerm + flareTerm;
+          return {
+            x: pt.x + (n1.x * Math.cos(theta) + n2.x * Math.sin(theta)) * r,
+            y: pt.y + (n1.y * Math.cos(theta) + n2.y * Math.sin(theta)) * r,
+            z: pt.z + (n1.z * Math.cos(theta) + n2.z * Math.sin(theta)) * r
+          };
+        }, 1.5, 1.5, true);
+        const mesh = new THREE.Mesh(geo, fabricMat);
+        mesh.castShadow = true;
+        dGroup.add(mesh);
+      }
+
+      // Helper for bodice (waist y=1.03 up to sculpted neckline)
+      function addBodice(topFn, clearance = 0.015) {
+        const geo = buildParametricSurface(56, 26, (u, v) => {
+          const theta = u * Math.PI * 2;
+          const yBottom = 1.015;
+          const yTop = topFn(theta);
+          const y = yBottom + v * (yTop - yBottom);
+          const p = torsoProfile(y, theta);
+          const r = Math.hypot(p.x, p.z - p.zSpine) || 0.01;
+          const nx = p.x / r;
+          const nz = (p.z - p.zSpine) / r;
+          return {
+            x: p.x + nx * clearance,
+            y,
+            z: p.z + nz * clearance
+          };
+        }, 2, 1.5, true);
+        const m = new THREE.Mesh(geo, fabricMat);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        dGroup.add(m);
+      }
+
+      // Helper for flowing skirt
+      function addSkirt({ yTop = 1.03, yBottomFn, flareFn, foldFreq = 10, foldAmpFn, clearance = 0.016 }) {
+        const geo = buildParametricSurface(72, 34, (u, v) => {
+          const theta = u * Math.PI * 2;
+          const yB = yBottomFn(theta);
+          const y = yB + v * (yTop - yB);
+          const tDown = 1 - v; // 0 at waist, 1 at hem
+          const bodyRef = torsoProfile(Math.max(0.77, y), theta);
+          const baseRx = y > 0.77 ? bodyRef.width + clearance : 0.165 + clearance;
+          const baseRz = y > 0.77 ? bodyRef.depth + clearance : 0.115 + clearance;
+
+          const flare = flareFn(tDown, theta);
+          const fold = (foldAmpFn ? foldAmpFn(tDown) : 0.025 * tDown) * Math.sin(theta * foldFreq + tDown * 0.4);
+          const rx = baseRx + flare + fold;
+          const rz = baseRz + flare * 0.95 + fold;
+
+          return {
+            x: rx * Math.sin(theta),
+            y,
+            z: (y > 0.77 ? bodyRef.zSpine : -0.012) + rz * Math.cos(theta)
+          };
+        }, 3, 2.5, true);
+        const m = new THREE.Mesh(geo, fabricMat);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        dGroup.add(m);
+      }
+
+      // Belt helper
+      function addBelt(y = 1.035, thick = 0.024, useGold = true) {
+        const geo = buildParametricSurface(48, 8, (u, v) => {
+          const theta = u * Math.PI * 2;
+          const yy = y - thick * 0.5 + v * thick;
+          const p = torsoProfile(yy, theta);
+          return { x: p.x * 1.15, y: yy, z: (p.z - p.zSpine) * 1.18 + p.zSpine };
+        }, 2, 0.3, true);
+        const m = new THREE.Mesh(geo, useGold ? accentGoldMat : fabricMat);
+        dGroup.add(m);
+      }
+
+      if (styleId === 'malika') {
+        // 1. Evening Gown: Sweetheart strapless bodice + gold belt + grand pleated floor skirt
+        addBodice(theta => {
+          const c = Math.cos(theta);
+          return 1.29 - 0.065 * Math.max(0, c) * Math.pow(c, 4) + 0.02 * gauss(Math.abs(Math.sin(theta)), 0.45, 0.25) - 0.04 * Math.max(0, -c);
+        }, 0.016);
+        addBelt(1.03, 0.026, true);
+        addSkirt({
+          yTop: 1.03,
+          yBottomFn: () => 0.045,
+          flareFn: t => 0.44 * Math.pow(t, 1.35),
+          foldFreq: 12,
+          foldAmpFn: t => 0.042 * Math.pow(t, 1.2)
+        });
+      } else if (styleId === 'milliy') {
+        // 2. Modern National Midi: Boat neck + 3/4 bell sleeves + peplum frill + midi skirt
+        addBodice(theta => 1.375 - 0.03 * Math.max(0, Math.cos(theta)), 0.015);
+        addSleeve(-1, { startT: 0, endT: 0.72, baseR: 0.056, flareEnd: 0.085 });
+        addSleeve(1, { startT: 0, endT: 0.72, baseR: 0.056, flareEnd: 0.085 });
+        addBelt(1.03, 0.028, true);
+        // Peplum ruffle
+        addSkirt({
+          yTop: 1.03,
+          yBottomFn: () => 0.84,
+          flareFn: t => 0.13 * Math.pow(t, 1.2),
+          foldFreq: 14,
+          foldAmpFn: t => 0.022 * t,
+          clearance: 0.022
+        });
+        // Midi tulip/A-line skirt
+        addSkirt({
+          yTop: 1.02,
+          yBottomFn: () => 0.36,
+          flareFn: t => 0.09 * t,
+          foldFreq: 8,
+          foldAmpFn: t => 0.012 * t
+        });
+      } else if (styleId === 'kokteyl') {
+        // 3. Wrap Cocktail Dress: V-neck wrap + flutter sleeves + waist sash + asymmetric ruffled skirt
+        addBodice(theta => {
+          const frontV = Math.max(0, Math.cos(theta));
+          return 1.36 - 0.22 * Math.pow(frontV, 2.5);
+        }, 0.016);
+        addSleeve(-1, { startT: 0, endT: 0.28, baseR: 0.055, flareEnd: 0.065 });
+        addSleeve(1, { startT: 0, endT: 0.28, baseR: 0.055, flareEnd: 0.065 });
+        addBelt(1.03, 0.035, false);
+        // Hanging sash ribbon
+        const sashGeo = new THREE.PlaneGeometry(0.055, 0.34, 4, 10);
+        const sash = new THREE.Mesh(sashGeo, fabricMat);
+        sash.position.set(0.115, 0.86, 0.095);
+        sash.rotation.set(-0.08, 0.45, -0.15);
+        dGroup.add(sash);
+        addSkirt({
+          yTop: 1.03,
+          yBottomFn: theta => 0.42 + 0.15 * Math.max(0, Math.cos(theta - 0.5)),
+          flareFn: t => 0.18 * Math.pow(t, 1.15),
+          foldFreq: 10,
+          foldAmpFn: t => 0.026 * t
+        });
+      } else if (styleId === 'sirena') {
+        // 4. Mermaid Gown: Off-shoulder bardot drape + sculpted hip skirt + dramatic knee trumpet flare
+        addBodice(theta => 1.28 - 0.03 * Math.cos(theta), 0.015);
+        // Off-shoulder bardot collar band wrapping shoulders
+        const bardotGeo = buildParametricSurface(48, 12, (u, v) => {
+          const theta = u * Math.PI * 2;
+          const y = 1.245 + v * 0.075;
+          const rx = 0.215 + 0.015 * Math.sin(v * Math.PI);
+          const rz = 0.115 + 0.018 * Math.max(0, Math.cos(theta));
+          return {
+            x: rx * Math.sin(theta),
+            y,
+            z: 0.01 + rz * Math.cos(theta)
+          };
+        }, 2.5, 0.4, true);
+        const bardot = new THREE.Mesh(bardotGeo, fabricMat);
+        bardot.castShadow = true;
+        dGroup.add(bardot);
+        addSkirt({
+          yTop: 1.02,
+          yBottomFn: () => 0.04,
+          flareFn: t => t < 0.54 ? 0.022 * t : 0.012 + 0.46 * Math.pow((t - 0.54) / 0.46, 1.45),
+          foldFreq: 14,
+          foldAmpFn: t => (t > 0.54 ? 0.045 * ((t - 0.54) / 0.46) : 0.004)
+        });
+      } else if (styleId === 'plisse') {
+        // 5. Halter Pleated Maxi + Flowing Cape
+        addBodice(theta => {
+          const isSide = Math.abs(Math.sin(theta));
+          return 1.44 - 0.11 * Math.pow(isSide, 1.6);
+        }, 0.016);
+        addBelt(1.035, 0.022, true);
+        addSkirt({
+          yTop: 1.03,
+          yBottomFn: () => 0.055,
+          flareFn: t => 0.34 * Math.pow(t, 1.1),
+          foldFreq: 32,
+          foldAmpFn: t => 0.022 * (0.25 + 0.75 * t)
+        });
+        // Dramatic Back Cape flowing from shoulders
+        const capeGeo = buildParametricSurface(32, 26, (u, v) => {
+          const theta = Math.PI * 0.55 + u * Math.PI * 0.9; // back arc
+          const y = 0.28 + v * 1.10;
+          const tDown = 1 - v;
+          const r = 0.19 + 0.34 * Math.pow(tDown, 1.2) + 0.03 * Math.sin(u * Math.PI * 6) * tDown;
+          return {
+            x: r * Math.sin(theta) * 1.18,
+            y,
+            z: -0.02 + r * Math.cos(theta)
+          };
+        }, 2, 2.5, false);
+        const cape = new THREE.Mesh(capeGeo, fabricMat);
+        cape.castShadow = true;
+        dGroup.add(cape);
+      } else if (styleId === 'klassik') {
+        // 6. Tailored Double-Breasted Blazer Dress
+        addBodice(theta => {
+          const front = Math.max(0, Math.cos(theta));
+          return 1.385 - 0.17 * Math.pow(front, 3);
+        }, 0.018);
+        addSleeve(-1, { startT: 0, endT: 0.88, baseR: 0.056, flareEnd: -0.01 });
+        addSleeve(1, { startT: 0, endT: 0.88, baseR: 0.056, flareEnd: -0.01 });
+        addBelt(1.02, 0.032, true);
+        addSkirt({
+          yTop: 1.02,
+          yBottomFn: () => 0.46,
+          flareFn: t => 0.095 * t,
+          foldFreq: 6,
+          foldAmpFn: t => 0.008 * t
+        });
+        // Double-breasted 6 gold/pearl buttons
+        [-0.035, 0.035].forEach(bx => {
+          [1.08, 1.15, 1.22].forEach(by => {
+            const btn = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 10), accentGoldMat);
+            btn.scale.z = 0.5;
+            btn.position.set(bx, by, 0.128 - (by - 1.15) * 0.05);
+            dGroup.add(btn);
+          });
+        });
+      } else if (styleId === 'kaftan') {
+        // 7. Regal Draped Eastern Kaftan
+        addSkirt({
+          yTop: 1.385,
+          yBottomFn: () => 0.05,
+          flareFn: t => t < 0.25 ? 0.02 : 0.28 * Math.pow((t - 0.25) / 0.75, 1.15),
+          foldFreq: 10,
+          foldAmpFn: t => 0.025 * t,
+          clearance: 0.032
+        });
+        // Wide Kimono / Batwing sleeves
+        addSleeve(-1, { startT: 0, endT: 0.84, baseR: 0.085, flareEnd: 0.14 });
+        addSleeve(1, { startT: 0, endT: 0.84, baseR: 0.085, flareEnd: 0.14 });
+        // Ornate vertical golden embroidery strip down the front
+        const trimGeo = buildParametricSurface(6, 30, (u, v) => {
+          const theta = (u - 0.5) * 0.16;
+          const y = 0.06 + v * 1.24;
+          const tDown = 1 - (y - 0.06) / 1.32;
+          const flare = tDown < 0.25 ? 0.02 : 0.28 * Math.pow((tDown - 0.25) / 0.75, 1.15);
+          const bodyRef = torsoProfile(Math.max(0.77, y), theta);
+          const baseRz = y > 0.77 ? bodyRef.depth + 0.037 : 0.15;
+          return {
+            x: (baseRz + flare) * Math.sin(theta),
+            y,
+            z: (y > 0.77 ? bodyRef.zSpine : -0.012) + (baseRz + flare) * Math.cos(theta) + 0.005
+          };
+        }, 0.2, 4, false);
+        const trim = new THREE.Mesh(trimGeo, accentGoldMat);
+        dGroup.add(trim);
+      } else {
+        // 8. 'romantik' — Square Neck + Voluminous Puff Sleeves + 3-Tier Ruffled Midi
+        addBodice(theta => {
+          const front = Math.max(0, Math.cos(theta));
+          return 1.35 - (front > 0.68 ? 0.12 : 0.0);
+        }, 0.015);
+        addSleeve(-1, { startT: 0, endT: 0.45, baseR: 0.056, puff: 0.065 });
+        addSleeve(1, { startT: 0, endT: 0.45, baseR: 0.056, puff: 0.065 });
+        // 3 Overlapping Ruffle Tiers
+        [
+          { yTop: 1.03, yBot: 0.78, flare: 0.15 },
+          { yTop: 0.81, yBot: 0.56, flare: 0.26 },
+          { yTop: 0.59, yBot: 0.34, flare: 0.38 }
+        ].forEach((tier, idx) => {
+          addSkirt({
+            yTop: tier.yTop,
+            yBottomFn: () => tier.yBot,
+            flareFn: t => (idx * 0.07) + tier.flare * t,
+            foldFreq: 16 + idx * 4,
+            foldAmpFn: t => 0.026 * t,
+            clearance: 0.02 + idx * 0.01
+          });
+        });
+      }
+
+      return dGroup;
+    }
+
+    function createFabricMaterial(fabric) {
+      const vis = getFabricVisuals(fabric);
+      return new THREE.MeshPhysicalMaterial({
+        map: vis.colorTex,
+        bumpMap: vis.bumpTex,
+        bumpScale: fabric.pattern === 'tweed' || fabric.pattern === 'lace' ? 0.018 : 0.006,
+        roughness: fabric.roughness,
+        metalness: fabric.metalness,
+        sheen: fabric.sheen,
+        sheenRoughness: 0.35,
+        sheenColor: new THREE.Color(fabric.palette[3] || '#ffffff'),
+        clearcoat: fabric.clearcoat,
+        clearcoatRoughness: 0.25,
+        transparent: fabric.opacity < 1,
+        opacity: fabric.opacity,
+        side: THREE.DoubleSide
+      });
+    }
+
+    function update3DDress(flash = false) {
+      if (!threeReady) return;
+      const fabric = FABRICS.find(f => f.id === state.selectedFabricId) || FABRICS[0];
+      const style = DRESS_STYLES.find(s => s.id === state.selectedStyleId) || DRESS_STYLES[0];
+
+  
